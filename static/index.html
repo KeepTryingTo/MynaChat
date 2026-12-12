@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <title>MynaChat · 会说话的小八哥 · 本地 AI 助手</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css" />
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/highlight.js@11.9.0/lib/common.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/mermaid@10/dist/mermaid.min.js"></script>
+  <script>
+    try {
+      var saved = localStorage.getItem("weather-theme") || "dark";
+      var resolved = saved;
+      if (saved === "auto") {
+        resolved = window.matchMedia("(prefers-color-scheme: light)").matches
+          ? "light" : "dark";
+      }
+      if (["dark", "light", "sepia", "mint", "ocean"].indexOf(resolved) < 0) {
+        resolved = "dark";
+      }
+      document.documentElement.setAttribute("data-theme", resolved);
+    } catch (e) {}
+  </script>
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+    <span class="grid"></span>
+  </div>
+
+  <div class="shell" id="shell">
+    <aside class="sidebar" id="sidebar" aria-label="对话列表">
+      <div class="side-top">
+        <div class="side-brand">
+          <span class="logo small" aria-hidden="true">🐦</span>
+          <div class="brand-text">
+            <h1>MynaChat</h1>
+            <p>灵犀 · 本地 AI 助手</p>
+          </div>
+        </div>
+        <button id="hideSideBtn" class="icon-btn subtle" type="button" title="隐藏列表" aria-label="隐藏列表">«</button>
+      </div>
+
+      <button id="newChatBtn" class="new-chat" type="button">
+        <span class="plus">＋</span> 新建对话
+      </button>
+      <button id="newCategoryBtn" class="new-category" type="button">
+        <span class="plus">＋</span> 新建分类
+      </button>
+
+      <div class="conv-search">
+        <input id="convSearch" type="search" placeholder="搜索对话…" autocomplete="off" aria-label="搜索对话" />
+        <button id="clearAllBtn" type="button" title="清空全部会话">清空</button>
+      </div>
+
+      <div class="conv-scroll">
+        <div id="convList" class="conv-list"></div>
+      </div>
+
+      <div class="side-foot">
+        <span id="sideDot" class="dot is-loading"></span>
+        <span id="sideModel" class="side-model">加载中…</span>
+        <button id="reloadCfgBtn" type="button" title="重载 .env 配置" aria-label="重载配置">↻</button>
+      </div>
+    </aside>
+    <div id="sidebarScrim" class="scrim" aria-hidden="true"></div>
+
+    <main class="app">
+      <header class="topbar">
+        <div class="top-left">
+          <button id="menuBtn" class="icon-btn" type="button" title="显示 / 隐藏对话列表" aria-label="显示或隐藏对话列表">☰</button>
+          <div class="title-block">
+            <h1 id="chatTitle">新对话</h1>
+            <p>流式输出 · 多轮记忆</p>
+          </div>
+        </div>
+
+        <div class="top-actions">
+          <button id="newChatTop" class="icon-btn" type="button" title="新建对话" aria-label="新建对话">＋</button>
+          <button id="toolsBtn" class="icon-btn" type="button" title="工具设置" aria-label="工具设置" aria-haspopup="true" aria-expanded="false">🧰</button>
+          <button id="langBtn" class="icon-btn" type="button" title="回答语言" aria-label="回答语言">中</button>
+          <select id="modelSelect" class="model-select" title="切换模型" aria-label="切换模型"></select>
+          <span id="statusDot" class="dot is-loading" title="连接状态"></span>
+          <button id="favBtn" class="icon-btn" type="button" title="收藏夹" aria-label="收藏夹">⭐</button>
+          <button id="themeBtn" class="icon-btn" type="button" title="选择背景颜色" aria-label="选择背景颜色" aria-haspopup="true" aria-expanded="false">🎨</button>
+          <button id="clearBtn" class="ghost-btn" type="button">删除对话</button>
+
+          <div id="themePop" class="theme-pop" role="dialog" aria-label="背景颜色" hidden>
+            <div class="theme-title">背景颜色</div>
+            <div class="theme-grid">
+              <button class="theme-swatch" type="button" data-theme-choice="dark">
+                <span class="swatch-dot swatch-dark"></span><span>深色</span>
+              </button>
+              <button class="theme-swatch" type="button" data-theme-choice="light">
+                <span class="swatch-dot swatch-light"></span><span>白色</span>
+              </button>
+              <button class="theme-swatch" type="button" data-theme-choice="sepia">
+                <span class="swatch-dot swatch-sepia"></span><span>米色</span>
+              </button>
+              <button class="theme-swatch" type="button" data-theme-choice="mint">
+                <span class="swatch-dot swatch-mint"></span><span>薄荷</span>
+              </button>
+              <button class="theme-swatch" type="button" data-theme-choice="ocean">
+                <span class="swatch-dot swatch-ocean"></span><span>海蓝</span>
+              </button>
+              <button class="theme-swatch" type="button" data-theme-choice="auto">
+                <span class="swatch-dot swatch-auto"></span><span>跟随系统</span>
+              </button>
+            </div>
+          </div>
+
+          <div id="toolsPop" class="tools-pop" role="dialog" aria-label="工具设置" hidden>
+            <div class="tools-title">启用工具</div>
+            <div id="toolsList" class="tools-list"></div>
+          </div>
+        </div>
+      </header>
+
+      <section id="chat" class="chat" aria-live="polite">
+        <div id="welcome" class="welcome">
+          <div class="welcome-emoji" aria-hidden="true">🐦</div>
+          <h2>你好，我是 MynaChat 的小助</h2>
+          <p>MynaChat 的名字来自 <strong>myna（八哥）</strong>——会学人说话的小鸟，和聊天助手天然契合：短、好记、有画面感。可以聊天、写代码、查天气、联网搜索、阅读附件……回答会实时流式输出。</p>
+          <div class="chips">
+            <button class="chip" type="button">用三句话介绍 LangChain</button>
+            <button class="chip" type="button">帮我写一个 Python 快速排序</button>
+            <button class="chip" type="button">北京今天天气怎么样？</button>
+            <button class="chip" type="button">推荐一部适合周末看的电影</button>
+          </div>
+        </div>
+      </section>
+
+      <div id="warn" class="warn" hidden></div>
+
+      <div class="composer-shell">
+        <div id="imageList" class="image-list" hidden></div>
+        <div id="attachList" class="attach-list" hidden></div>
+        <form id="composer" class="composer" autocomplete="off">
+          <button id="attachBtn" class="tool-btn" type="button" title="上传文本 / 代码文件" aria-label="上传文件">📎</button>
+          <button id="onlineBtn" class="tool-btn online-btn" type="button" title="开启联网搜索" aria-pressed="false">
+            🌐<span>联网</span>
+          </button>
+          <button id="micBtn" class="tool-btn" type="button" title="语音输入" aria-label="语音输入">🎤</button>
+          <textarea id="input" rows="1" maxlength="4000"
+            placeholder="输入任何问题，可附加文件或开启联网搜索"></textarea>
+          <button id="sendBtn" class="send-btn" type="submit" aria-label="发送">
+            <span>发送</span>
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
+              <path fill="currentColor" d="M3.4 20.4 21 12 3.4 3.6 3.4 10l12 2-12 2z"/>
+            </svg>
+          </button>
+        </form>
+      </div>
+
+      <footer class="foot">
+        🐦 MynaChat · Enter 发送 · Shift+Enter 换行 · 可上传文件 / 粘贴图片（多模态模型）· 会话保存在本机内存
+      </footer>
+    </main>
+  </div>
+
+  <input id="fileInput" type="file" multiple hidden
+    accept="image/png,image/jpeg,image/webp,image/gif,.pdf,.docx,.txt,.md,.markdown,.csv,.tsv,.json,.jsonl,.yaml,.yml,.xml,.html,.htm,.css,.js,.ts,.jsx,.tsx,.py,.java,.c,.cpp,.h,.hpp,.go,.rs,.rb,.php,.sh,.bash,.bat,.ps1,.sql,.ini,.cfg,.conf,.log,.tex,.r,.m,.swift,.kt,.scala,.vue,.svelte" />
+
+  <div id="editLayer" class="edit-layer" hidden>
+    <div class="edit-card">
+      <h3>编辑内容</h3>
+      <textarea id="editText" spellcheck="false"></textarea>
+      <div class="edit-actions">
+        <button id="editCopy" type="button">复制</button>
+        <button id="editCancel" type="button">取消</button>
+        <button id="editSave" type="button">保存</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="favLayer" class="fav-layer" hidden>
+    <div class="fav-card">
+      <div class="fav-head">
+        <h3>收藏夹</h3>
+        <button id="favClose" type="button" aria-label="关闭">×</button>
+      </div>
+      <div id="favList" class="fav-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" hidden></div>
+
+  <script src="/static/app.js" defer></script>
+</body>
+</html>
